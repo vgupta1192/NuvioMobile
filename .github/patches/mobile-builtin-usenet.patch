@@ -9450,7 +9450,7 @@ index 7c0284c4..ec4e3786 100644
          }
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/StreamDestination.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/StreamDestination.kt
-index 1d3db11b..a383fc94 100644
+index 1d3db11b..9e5061aa 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/StreamDestination.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/StreamDestination.kt
 @@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
@@ -9490,7 +9490,7 @@ index 1d3db11b..a383fc94 100644
      var pendingP2pStreamOpen by remember { mutableStateOf<PendingP2pStreamOpen?>(null) }
      val shouldResolveEpisodeVideoId =
          launch.parentMetaId != null &&
-@@ -307,6 +315,82 @@ internal fun StreamDestination(
+@@ -307,6 +315,80 @@ internal fun StreamDestination(
          )
          val maxAgeMs = playerSettings.streamReuseLastLinkCacheHours * 60L * 60L * 1000L
          val cached = StreamLinkCacheRepository.getValid(cacheKey, maxAgeMs)
@@ -9549,11 +9549,9 @@ index 1d3db11b..a383fc94 100644
 +                    parentMetaType = launch.parentMetaType ?: launch.type,
 +                    initialPositionMs = launch.resumePositionMs ?: 0L,
 +                    initialProgressFraction = launch.resumeProgressFraction,
-+                    subtitleExtras = SubtitleRequestExtras.from(prepared.behaviorHints, sourceUrl),
 +                    contentLanguage = resolveLaunchContentLanguage(cached.contentLanguage),
 +                    sourceFilename = prepared.behaviorHints.filename,
 +                    stream = prepared,
-+                    sourceAutoSelected = true,
 +                )
 +                if (playerSettings.externalPlayerEnabled) {
 +                    openExternalPlayback(playerLaunch)
@@ -9573,7 +9571,7 @@ index 1d3db11b..a383fc94 100644
          if (cached != null) {
              if (cached.url.isBlank() && !cached.infoHash.isNullOrBlank()) {
                  val cachedStream = StreamItem(
-@@ -412,12 +496,37 @@ internal fun StreamDestination(
+@@ -412,12 +494,37 @@ internal fun StreamDestination(
          manualSelection = launch.manualSelection,
      )
      SideEffect { onLandscapeLoadingChanged(useLandscapeLoading) }
@@ -9611,7 +9609,7 @@ index 1d3db11b..a383fc94 100644
          launch.manualSelection,
      ) {
          if (!reuseHandled) return@LaunchedEffect
-@@ -426,7 +535,17 @@ internal fun StreamDestination(
+@@ -426,7 +533,17 @@ internal fun StreamDestination(
          if (autoPlayHandled) return@LaunchedEffect
          if (streamsUiState.requestToken != expectedStreamsRequestToken) return@LaunchedEffect
          val selectedStream = streamsUiState.autoPlayStream ?: return@LaunchedEffect
@@ -9630,7 +9628,7 @@ index 1d3db11b..a383fc94 100644
              StreamsRepository.setOverlayVisible(true, getString(Res.string.player_loading_preparing))
              runCatching { ServerPlayback.prepare(selectedStream) }
                  .onFailure { if (it is CancellationException) throw it }
-@@ -487,7 +606,19 @@ internal fun StreamDestination(
+@@ -487,7 +604,19 @@ internal fun StreamDestination(
          }
          autoPlayHandled = true
          val serverResumeMs = serverResumePositionMs(stream)
@@ -9651,7 +9649,7 @@ index 1d3db11b..a383fc94 100644
              val cacheKey = StreamLinkCacheRepository.contentKey(
                  type = launch.type,
                  videoId = effectiveVideoId,
-@@ -584,6 +715,49 @@ internal fun StreamDestination(
+@@ -584,6 +713,49 @@ internal fun StreamDestination(
          forceInternal: Boolean,
          saveForReuse: Boolean = true,
      ) {
@@ -9701,7 +9699,7 @@ index 1d3db11b..a383fc94 100644
          if (stream.needsServerPreparation) {
              if (preparingServerStream) return
              streamRouteScope.launch {
-@@ -858,6 +1032,7 @@ internal fun StreamDestination(
+@@ -858,6 +1030,7 @@ internal fun StreamDestination(
                  resolvingYouTubeStream = resolvingYouTubeStream,
                  onBack = onBack,
                  preparingPlayback = preparingServerStream,
@@ -10700,6 +10698,19 @@ index fbdd459d..ea83b72f 100644
              .distinct()
              .sorted()
          StreamAutoPlayProviderSelectionDialog(
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/ServerSignInSheet.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/ServerSignInSheet.kt
+index c3c50eb8..39cd9d2a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/ServerSignInSheet.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/ServerSignInSheet.kt
+@@ -240,7 +240,7 @@ private fun SheetHeader(title: String, subtitle: String) {
+ }
+ 
+ @Composable
+-private fun sheetFieldColors(): TextFieldColors {
++internal fun sheetFieldColors(): TextFieldColors {
+     val colors = MaterialTheme.nuvio.colors
+     return OutlinedTextFieldDefaults.colors(
+         focusedBorderColor = colors.borderFocus,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsChoiceDialog.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsChoiceDialog.kt
 new file mode 100644
 index 00000000..8ad9dd7d
@@ -10771,10 +10782,21 @@ index 00000000..8ad9dd7d
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsModels.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsModels.kt
-index f20a83e0..27f5558a 100644
+index f20a83e0..e255401e 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsModels.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsModels.kt
-@@ -229,6 +229,26 @@ internal enum class SettingsPage(
+@@ -11,6 +11,10 @@ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.compose_settings_category_about
+ import nuvio.composeapp.generated.resources.compose_settings_category_general
+ import nuvio.composeapp.generated.resources.compose_settings_page_debug_logs
++import nuvio.composeapp.generated.resources.compose_settings_page_usenet
++import nuvio.composeapp.generated.resources.compose_settings_page_usenet_diagnostics
++import nuvio.composeapp.generated.resources.compose_settings_page_usenet_sorting
++import nuvio.composeapp.generated.resources.compose_settings_page_usenet_stats
+ import nuvio.composeapp.generated.resources.compose_settings_page_performance
+ import nuvio.composeapp.generated.resources.compose_settings_page_whats_new
+ import nuvio.composeapp.generated.resources.compose_settings_page_account
+@@ -229,6 +233,26 @@ internal enum class SettingsPage(
          category = SettingsCategory.General,
          parentPage = Integrations,
      ),
@@ -10871,7 +10893,7 @@ index 25af5c56..7119f7b0 100644
                      SettingsPage.OmdbRatings -> omdbSettingsContent(isTablet = true)
                      SettingsPage.TmdbEnrichment -> tmdbSettingsContent(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsSearch.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsSearch.kt
-index bdaa1297..eeaa86b2 100644
+index bdaa1297..2f62b429 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsSearch.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsSearch.kt
 @@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
@@ -10882,7 +10904,7 @@ index bdaa1297..eeaa86b2 100644
  import com.nuvio.app.isIos
  import com.nuvio.app.supportsPosterNavigationMotion
  import nuvio.composeapp.generated.resources.*
-@@ -873,6 +874,14 @@ internal fun settingsSearchEntries(
+@@ -873,6 +874,15 @@ internal fun settingsSearchEntries(
          description = stringResource(Res.string.settings_integrations_mdblist_description),
          icon = Icons.Rounded.Link,
      )
@@ -10892,6 +10914,7 @@ index bdaa1297..eeaa86b2 100644
 +            key = "usenet",
 +            title = stringResource(Res.string.compose_settings_page_usenet),
 +            description = stringResource(Res.string.settings_integrations_usenet_description),
++            icon = Icons.Rounded.Link,
 +        )
 +    }
      val tmdbModulesSection = stringResource(Res.string.settings_tmdb_section_modules)
