@@ -187,6 +187,17 @@ jobs:
           git apply --whitespace=nowarn fork-src/.github/patches/mobile-youtube-1tube-swap.patch
           echo "applied mobile-youtube-1tube-swap.patch"
 
+      # Built-in Usenet (ported from upstream PR #2725): settings, Newznab indexers, stream list entries,
+      # playback through the Go engine and automatic fallback. Warning-only so a re-pin never blocks a build.
+      - name: Apply built-in Usenet
+        if: steps.ver.outputs.should_build == 'true'
+        run: |
+          if git apply --whitespace=nowarn fork-src/.github/patches/mobile-builtin-usenet.patch; then
+            echo "applied mobile-builtin-usenet.patch"
+          else
+            echo "::warning::mobile-builtin-usenet.patch no longer applies to upstream; building without it"
+          fi
+
       - name: Fixed signing key
         id: signkey
         if: steps.ver.outputs.should_build == 'true'
