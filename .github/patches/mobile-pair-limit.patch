@@ -1,0 +1,107 @@
+diff --git a/composeApp/src/commonMain/composeResources/values/strings.xml b/composeApp/src/commonMain/composeResources/values/strings.xml
+index 1559f15..37c9329 100644
+--- a/composeApp/src/commonMain/composeResources/values/strings.xml
++++ b/composeApp/src/commonMain/composeResources/values/strings.xml
+@@ -2071,6 +2071,8 @@
+     <string name="settings_debrid_per_resolution_limit_desc">Cap repeated 2160p, 1080p, 720p results after sorting.</string>
+     <string name="settings_debrid_per_quality_limit">Per quality limit</string>
+     <string name="settings_debrid_per_quality_limit_desc">Cap repeated BluRay, WEB-DL, REMUX results after sorting.</string>
++    <string name="settings_debrid_per_resolution_quality_limit">Per resolution and quality limit</string>
++    <string name="settings_debrid_per_resolution_quality_limit_desc">Cap repeated results for each resolution and quality pair (for example 4K REMUX or 1080p WEB-DL) after sorting.</string>
+     <string name="settings_debrid_size_range">Size range</string>
+     <string name="settings_debrid_size_range_desc">Filter results by file size.</string>
+     <!-- Debrid misc -->
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridSettings.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridSettings.kt
+index 8e10daf..972c53d 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridSettings.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridSettings.kt
+@@ -104,6 +104,7 @@ data class DebridStreamPreferences(
+     val maxResults: Int = 0,
+     val maxPerResolution: Int = 0,
+     val maxPerQuality: Int = 0,
++    val maxPerResolutionQuality: Int = 0,
+     val sizeMinGb: Int = 0,
+     val sizeMaxGb: Int = 0,
+     val preferredResolutions: List<DebridStreamResolution> = DebridStreamResolution.defaultOrder,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridSettingsRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridSettingsRepository.kt
+index 4020f69..a97eb09 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridSettingsRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridSettingsRepository.kt
+@@ -401,6 +401,7 @@ internal fun DebridStreamPreferences.normalized(): DebridStreamPreferences =
+         maxResults = normalizeDebridStreamMaxResults(maxResults),
+         maxPerResolution = maxPerResolution.coerceIn(0, 100),
+         maxPerQuality = maxPerQuality.coerceIn(0, 100),
++        maxPerResolutionQuality = maxPerResolutionQuality.coerceIn(0, 100),
+         sizeMinGb = sizeMinGb.coerceIn(0, 100),
+         sizeMaxGb = sizeMaxGb.coerceIn(0, 100),
+         preferredResolutions = preferredResolutions.ifEmpty { DebridStreamResolution.defaultOrder },
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridStreamPresentation.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridStreamPresentation.kt
+index bd36610..26f0ddf 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridStreamPresentation.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridStreamPresentation.kt
+@@ -85,6 +85,7 @@ object DebridStreamPresentation {
+     ): List<Pair<StreamItem, DebridStreamFacts>> {
+         val resolutionCounts = mutableMapOf<DebridStreamResolution, Int>()
+         val qualityCounts = mutableMapOf<DebridStreamQuality, Int>()
++        val pairCounts = mutableMapOf<Pair<DebridStreamResolution, DebridStreamQuality>, Int>()
+         val result = mutableListOf<Pair<StreamItem, DebridStreamFacts>>()
+         for (stream in streams) {
+             if (preferences.maxResults > 0 && result.size >= preferences.maxResults) break
+@@ -96,8 +97,14 @@ object DebridStreamPresentation {
+                 val count = qualityCounts[stream.second.quality] ?: 0
+                 if (count >= preferences.maxPerQuality) continue
+             }
++            val pair = stream.second.resolution to stream.second.quality
++            if (preferences.maxPerResolutionQuality > 0) {
++                val count = pairCounts[pair] ?: 0
++                if (count >= preferences.maxPerResolutionQuality) continue
++            }
+             resolutionCounts[stream.second.resolution] = (resolutionCounts[stream.second.resolution] ?: 0) + 1
+             qualityCounts[stream.second.quality] = (qualityCounts[stream.second.quality] ?: 0) + 1
++            pairCounts[pair] = (pairCounts[pair] ?: 0) + 1
+             result += stream
+         }
+         return result
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/DebridSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/DebridSettingsPage.kt
+index 2dced41..66464bd 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/DebridSettingsPage.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/DebridSettingsPage.kt
+@@ -449,6 +449,15 @@ internal fun LazyListScope.debridSettingsContent(
+                     onClick = { activeStreamPicker = DebridStreamPicker.MAX_PER_QUALITY },
+                 )
+                 SettingsGroupDivider(isTablet = isTablet)
++                DebridPreferenceRow(
++                    isTablet = isTablet,
++                    title = stringResource(Res.string.settings_debrid_per_resolution_quality_limit),
++                    description = stringResource(Res.string.settings_debrid_per_resolution_quality_limit_desc),
++                    value = streamMaxResultsLabel(preferences.maxPerResolutionQuality),
++                    enabled = settings.canResolvePlayableLinks,
++                    onClick = { activeStreamPicker = DebridStreamPicker.MAX_PER_RESOLUTION_QUALITY },
++                )
++                SettingsGroupDivider(isTablet = isTablet)
+                 DebridPreferenceRow(
+                     isTablet = isTablet,
+                     title = stringResource(Res.string.settings_debrid_size_range),
+@@ -771,6 +780,14 @@ private fun DebridStreamPreferenceDialog(
+             onSelected = { value -> onPreferencesChanged(preferences.copy(maxPerQuality = value)) },
+             onDismiss = onDismiss,
+         )
++        DebridStreamPicker.MAX_PER_RESOLUTION_QUALITY -> DebridIntChoiceDialog(
++            title = stringResource(Res.string.settings_debrid_max_results),
++            selectedValue = preferences.maxPerResolutionQuality,
++            options = listOf(0, 1, 2, 3, 5),
++            label = { streamMaxResultsLabel(it) },
++            onSelected = { value -> onPreferencesChanged(preferences.copy(maxPerResolutionQuality = value)) },
++            onDismiss = onDismiss,
++        )
+         DebridStreamPicker.SORT_MODE -> DebridSingleChoiceDialog(
+             title = stringResource(Res.string.settings_debrid_sort_results),
+             selectedValue = sortProfileFor(preferences.sortCriteria),
+@@ -1269,6 +1286,7 @@ private enum class DebridStreamPicker {
+     MAX_RESULTS,
+     MAX_PER_RESOLUTION,
+     MAX_PER_QUALITY,
++    MAX_PER_RESOLUTION_QUALITY,
+     SORT_MODE,
+     SIZE_RANGE,
+     PREFERRED_RESOLUTIONS,
