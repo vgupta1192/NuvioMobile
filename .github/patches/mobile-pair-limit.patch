@@ -63,10 +63,19 @@ index bd36610..26f0ddf 100644
          }
          return result
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/DebridSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/DebridSettingsPage.kt
-index 2dced41..66464bd 100644
+index 2dced41..daac000 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/DebridSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/DebridSettingsPage.kt
-@@ -449,6 +449,15 @@ internal fun LazyListScope.debridSettingsContent(
+@@ -133,6 +133,8 @@ import nuvio.composeapp.generated.resources.settings_debrid_section_result_manag
+ import nuvio.composeapp.generated.resources.settings_debrid_section_title
+ import nuvio.composeapp.generated.resources.settings_debrid_max_results
+ import nuvio.composeapp.generated.resources.settings_debrid_max_results_desc
++import nuvio.composeapp.generated.resources.settings_debrid_per_resolution_quality_limit
++import nuvio.composeapp.generated.resources.settings_debrid_per_resolution_quality_limit_desc
+ import nuvio.composeapp.generated.resources.settings_debrid_sort_results
+ import nuvio.composeapp.generated.resources.settings_debrid_sort_results_desc
+ import nuvio.composeapp.generated.resources.settings_debrid_per_resolution_limit
+@@ -449,6 +451,15 @@ internal fun LazyListScope.debridSettingsContent(
                      onClick = { activeStreamPicker = DebridStreamPicker.MAX_PER_QUALITY },
                  )
                  SettingsGroupDivider(isTablet = isTablet)
@@ -82,7 +91,7 @@ index 2dced41..66464bd 100644
                  DebridPreferenceRow(
                      isTablet = isTablet,
                      title = stringResource(Res.string.settings_debrid_size_range),
-@@ -771,6 +780,14 @@ private fun DebridStreamPreferenceDialog(
+@@ -771,6 +782,14 @@ private fun DebridStreamPreferenceDialog(
              onSelected = { value -> onPreferencesChanged(preferences.copy(maxPerQuality = value)) },
              onDismiss = onDismiss,
          )
@@ -97,7 +106,7 @@ index 2dced41..66464bd 100644
          DebridStreamPicker.SORT_MODE -> DebridSingleChoiceDialog(
              title = stringResource(Res.string.settings_debrid_sort_results),
              selectedValue = sortProfileFor(preferences.sortCriteria),
-@@ -1269,6 +1286,7 @@ private enum class DebridStreamPicker {
+@@ -1269,6 +1288,7 @@ private enum class DebridStreamPicker {
      MAX_RESULTS,
      MAX_PER_RESOLUTION,
      MAX_PER_QUALITY,
