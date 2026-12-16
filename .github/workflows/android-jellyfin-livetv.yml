@@ -1,5 +1,5 @@
 name: Build NuvioMobile Jellyfin+LiveTV (upstream release sync)
-# sync-pulse: 1.1.0-beta.8 2026-12-13T12:00:08Z
+# sync-pulse: 1.1.0-beta.9 2026-12-16T05:00:09Z
 
 on:
   push:
