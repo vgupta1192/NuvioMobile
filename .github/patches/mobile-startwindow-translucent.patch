@@ -1,0 +1,15 @@
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+index d72d3bd5d..b968ce566 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+@@ -88,6 +88,10 @@ open class MainActivity : AppCompatActivity() {
+         SentrySettingsStorage.initialize(applicationContext)
+         SentryInitializer.start(application)
+         super.onCreate(savedInstanceState)
++        // A window whose first format is opaque is never cleared per frame, so the last video
++        // frame lingers in the letterbox bars and behind closed panels. TRANSLUCENT must be set
++        // before the first background so Android commits the see-through format from the start.
++        window.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
+         window.setBackgroundDrawableResource(R.color.nuvio_background)
+         pipRemoteActionReceiver = PipRemoteActionReceiver.register(this)
+         SyncClientIdentityStorage.initialize(applicationContext)

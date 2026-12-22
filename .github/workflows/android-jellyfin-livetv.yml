@@ -216,6 +216,19 @@ jobs:
             exit 1
           fi
 
+      # NuvioTV-Fork ac8eced8c analog (1 file): the activity window is made translucent
+      # (PixelFormat.TRANSLUCENT) before its first background so Android commits the
+      # see-through format from the start and clears the window per frame - the last video
+      # frame no longer lingers in the letterbox bars / behind closed panels. Standalone
+      # LAST (after the whole chain): authored against the full-chain tree.
+      - name: Apply start-window translucent patch
+        if: steps.ver.outputs.should_build == 'true'
+        run: |
+          if ! git apply fork-src/.github/patches/mobile-startwindow-translucent.patch; then
+            echo "::error::mobile-startwindow-translucent.patch no longer applies to upstream cmp-rewrite"
+            exit 1
+          fi
+
       - name: Fixed signing key
         id: signkey
         if: steps.ver.outputs.should_build == 'true'
