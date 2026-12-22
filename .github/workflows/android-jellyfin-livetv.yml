@@ -204,6 +204,18 @@ jobs:
             echo "::warning::mobile-builtin-usenet.patch no longer applies to upstream; building without it"
           fi
 
+      # Fork commit 28f58989e's fresh-launch gate, KMP analog: onCreate acts on the intent deep
+      # link only on a fresh launch, so a recreate (language/theme change) no longer reopens a
+      # deep-linked page; onNewIntent stays ungated. Standalone LAST: the enhanced-port patches
+      # anchor on the plain handleIncomingAppIntent line this wraps.
+      - name: Apply deep-link fresh-launch gate patch
+        if: steps.ver.outputs.should_build == 'true'
+        run: |
+          if ! git apply fork-src/.github/patches/mobile-deeplink-fresh-replay.patch; then
+            echo "::error::mobile-deeplink-fresh-replay.patch no longer applies to upstream cmp-rewrite"
+            exit 1
+          fi
+
       - name: Fixed signing key
         id: signkey
         if: steps.ver.outputs.should_build == 'true'

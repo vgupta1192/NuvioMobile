@@ -1,0 +1,28 @@
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+index a4085dbf6..d72d3bd5d 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+@@ -164,7 +164,9 @@ open class MainActivity : AppCompatActivity() {
+         EpisodeReleaseNotificationPlatform.bindActivity(this)
+         com.nuvio.app.features.reminders.ReleaseRemindersStorage.initialize(applicationContext) // Nuvio fork: release reminders
+         com.nuvio.app.features.reminders.ReleaseReminderNotificationPlatform.initialize(applicationContext) // Nuvio fork: release reminders
+-        handleIncomingAppIntent(intent)
++        if (isFreshLaunchIntent(savedInstanceState != null, intent?.flags ?: 0)) {
++            handleIncomingAppIntent(intent)
++        }
+ 
+         var contentShown = false
+         splash.setKeepOnScreenCondition { !contentShown }
+@@ -229,4 +231,12 @@ open class MainActivity : AppCompatActivity() {
+         if (appUrl.isBlank()) return
+         handleAppUrl(appUrl)
+     }
++
++    /**
++     * Whether the intent delivered to `onCreate` is a fresh launch to act on. A recreate (a
++     * language or theme change) redelivers the intent the activity was last given, so acting on
++     * its link again reopens a page the viewer had already left. `onNewIntent` is not gated.
++     */
++    private fun isFreshLaunchIntent(hasSavedInstanceState: Boolean, intentFlags: Int): Boolean =
++        !hasSavedInstanceState && intentFlags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+ }
